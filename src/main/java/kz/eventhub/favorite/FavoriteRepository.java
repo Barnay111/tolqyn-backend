@@ -16,6 +16,8 @@ public interface FavoriteRepository extends JpaRepository<Favorite, UUID> {
 
     boolean existsByUserIdAndEventId(UUID userId, UUID eventId);
 
+    void deleteByUserId(UUID userId);
+
     Optional<Favorite> findByUserIdAndEventId(UUID userId, UUID eventId);
 
     @Query("SELECT f FROM Favorite f WHERE f.user.id = :userId AND f.event.publicationStatus = :status")

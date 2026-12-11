@@ -1,5 +1,6 @@
 package kz.eventhub.event.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -10,6 +11,7 @@ import kz.eventhub.event.TargetAudience;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -57,6 +59,9 @@ public record CreateEventRequest(
 
         Set<UUID> tagIds,
 
-        Set<TargetAudience> targetAudiences
+        Set<TargetAudience> targetAudiences,
+
+        @Size(max = 30, message = "{validation.event.performers.size}")
+        List<@Valid PerformerDto> performers
 ) {
 }

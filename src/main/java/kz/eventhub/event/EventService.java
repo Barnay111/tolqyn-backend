@@ -11,11 +11,13 @@ import kz.eventhub.common.response.PageResponse;
 import kz.eventhub.event.dto.CreateEventRequest;
 import kz.eventhub.event.dto.EventResponse;
 import kz.eventhub.event.dto.EventSummaryResponse;
+import kz.eventhub.event.dto.PerformerDto;
 import kz.eventhub.event.dto.UpdateEventRequest;
 import kz.eventhub.event.mapper.EventMapper;
 import kz.eventhub.organization.Organization;
 import kz.eventhub.organization.OrganizationMemberRepository;
 import kz.eventhub.organization.OrganizationRepository;
+import kz.eventhub.organization.VerificationStatus;
 import kz.eventhub.security.SecurityUtils;
 import kz.eventhub.tag.Tag;
 import kz.eventhub.tag.TagRepository;
@@ -26,12 +28,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -63,7 +67,10 @@ public class EventService {
             String keyword,
             Instant startDateFrom,
             Instant startDateTo,
+            Instant activeFrom,
+            Instant activeTo,
             Boolean openRegistrationOnly,
+            UUID organizationId,
             Pageable pageable
     ) {
         Specification<Event> spec = EventSpecification.filterEvents(
@@ -78,7 +85,10 @@ public class EventService {
                 keyword,
                 startDateFrom,
                 startDateTo,
-                openRegistrationOnly
+                activeFrom,
+                activeTo,
+                openRegistrationOnly,
+                organizationId
         );
 
         Page<Event> eventsPage = eventRepository.findAll(spec, pageable);
@@ -121,8 +131,12 @@ public class EventService {
                     .orElseThrow(() -> new ResourceNotFoundException("Организация", "id", request.organizationId()));
 
             boolean isMember = organizationMemberRepository.existsByOrganizationIdAndUserId(organization.getId(), currentUserId);
-            if (!isMember && !SecurityUtils.hasRole("ROLE_ADMIN")) {
+            boolean isAdmin = SecurityUtils.hasRole("ROLE_ADMIN");
+            if (!isMember && !isAdmin) {
                 throw new ForbiddenException("Вы не являетесь участником указанной организации");
+            }
+            if (organization.getVerificationStatus() != VerificationStatus.VERIFIED && !isAdmin) {
+                throw new ForbiddenException("Организация ещё не прошла верификацию — публиковать мероприятия от её имени нельзя");
             }
         }
 
@@ -156,6 +170,7 @@ public class EventService {
                 .categories(categories)
                 .tags(tags)
                 .targetAudiences(request.targetAudiences() != null ? request.targetAudiences() : new HashSet<>())
+                .performers(toPerformers(request.performers()))
                 .createdAt(now)
                 .updatedAt(now)
                 .build();
@@ -206,6 +221,12 @@ public class EventService {
             event.setTargetAudiences(request.targetAudiences());
         }
 
+        if (request.performers() != null) {
+            // mutate the managed collection in place so Hibernate rewrites event_performers rows
+            event.getPerformers().clear();
+            event.getPerformers().addAll(toPerformers(request.performers()));
+        }
+
         event.setUpdatedAt(Instant.now());
         Event updated = eventRepository.save(event);
 
@@ -240,6 +261,22 @@ public class EventService {
         return eventMapper.toSummaryResponseList(events);
     }
 
+    @Transactional(readOnly = true)
+    public List<EventSummaryResponse> getOrganizationEvents(UUID currentUserId, UUID organizationId) {
+        if (!organizationRepository.existsById(organizationId)) {
+            throw new ResourceNotFoundException("Организация", "id", organizationId);
+        }
+
+        boolean isMember = organizationMemberRepository.existsByOrganizationIdAndUserId(organizationId, currentUserId);
+        if (!isMember && !SecurityUtils.hasRole("ROLE_ADMIN")) {
+            throw new ForbiddenException("Вы не являетесь участником указанной организации");
+        }
+
+        Specification<Event> spec = (root, query, cb) -> cb.equal(root.get("organization").get("id"), organizationId);
+        List<Event> events = eventRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "startAt"));
+        return eventMapper.toSummaryResponseList(events);
+    }
+
     private void checkOwnership(UUID userId, Event event) {
         if (SecurityUtils.hasRole("ROLE_ADMIN")) {
             return;
@@ -269,6 +306,26 @@ public class EventService {
         }
         List<Category> categories = categoryRepository.findAllById(categoryIds);
         return new HashSet<>(categories);
+    }
+
+    private List<Performer> toPerformers(List<PerformerDto> performers) {
+        if (performers == null) {
+            return new ArrayList<>();
+        }
+        List<Performer> result = new ArrayList<>(performers.size());
+        for (PerformerDto dto : performers) {
+            result.add(new Performer(
+                    dto.name().trim(),
+                    blankToNull(dto.role()),
+                    blankToNull(dto.description()),
+                    blankToNull(dto.imageUrl())
+            ));
+        }
+        return result;
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private Set<Tag> fetchTags(Set<UUID> tagIds) {

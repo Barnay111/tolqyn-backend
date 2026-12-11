@@ -38,6 +38,7 @@ public record EventResponse(
         List<CategoryResponse> categories,
         List<TagResponse> tags,
         Set<TargetAudience> targetAudiences,
+        List<PerformerDto> performers,
         UUID createdById,
         Instant createdAt,
         Instant publishedAt

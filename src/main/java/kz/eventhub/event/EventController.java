@@ -1,6 +1,7 @@
 package kz.eventhub.event;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import kz.eventhub.common.response.ApiResponse;
 import kz.eventhub.common.response.PageResponse;
@@ -42,7 +43,13 @@ public class EventController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Instant startDateFrom,
             @RequestParam(required = false) Instant startDateTo,
+            @Parameter(description = "Мероприятия, идущие в интервале [activeFrom, activeTo): endAt > activeFrom")
+            @RequestParam(required = false) Instant activeFrom,
+            @Parameter(description = "Мероприятия, идущие в интервале [activeFrom, activeTo): startAt < activeTo")
+            @RequestParam(required = false) Instant activeTo,
             @RequestParam(required = false) Boolean openRegistrationOnly,
+            @Parameter(description = "Только мероприятия указанной организации")
+            @RequestParam(required = false) UUID organizationId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "startAt,asc") String sort
@@ -57,7 +64,7 @@ public class EventController {
 
         PageResponse<EventSummaryResponse> feed = eventService.getPublicFeed(
                 cityId, categoryId, format, free, hasCertificate, hasPrizes, audience,
-                keyword, startDateFrom, startDateTo, openRegistrationOnly, pageable
+                keyword, startDateFrom, startDateTo, activeFrom, activeTo, openRegistrationOnly, organizationId, pageable
         );
 
         return ApiResponse.success(feed);

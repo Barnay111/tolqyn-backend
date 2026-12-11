@@ -3,6 +3,7 @@ package kz.eventhub.config;
 import kz.eventhub.security.CustomUserDetailsService;
 import kz.eventhub.security.JwtAuthenticationFilter;
 import kz.eventhub.security.JwtTokenProvider;
+import kz.eventhub.security.RestAuthenticationEntryPoint;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -31,10 +32,16 @@ public class SecurityConfig {
 
     private final CustomUserDetailsService userDetailsService;
     private final JwtTokenProvider tokenProvider;
+    private final RestAuthenticationEntryPoint authenticationEntryPoint;
 
-    public SecurityConfig(CustomUserDetailsService userDetailsService, JwtTokenProvider tokenProvider) {
+    public SecurityConfig(
+            CustomUserDetailsService userDetailsService,
+            JwtTokenProvider tokenProvider,
+            RestAuthenticationEntryPoint authenticationEntryPoint
+    ) {
         this.userDetailsService = userDetailsService;
         this.tokenProvider = tokenProvider;
+        this.authenticationEntryPoint = authenticationEntryPoint;
     }
 
     @Bean
@@ -66,15 +73,22 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // unauthenticated → 401 (clients refresh the token / re-login); authenticated without rights stays 403
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(authenticationEntryPoint))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/api/v1/auth/**",
+                                // публичные юридические страницы: ссылки на них указываются в App Store / Google Play
+                                "/legal/**",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/actuator/**"
                         ).permitAll()
+                        // "/me" must stay authenticated — it shares the GET /organizations/* shape with public profiles
+                        .requestMatchers(HttpMethod.GET, "/api/v1/organizations/me").authenticated()
                         .requestMatchers(HttpMethod.GET,
+                                "/api/v1/organizations/*",
                                 "/api/v1/events/**",
                                 "/api/v1/categories/**",
                                 "/api/v1/tags/**",

@@ -36,6 +36,7 @@ public record EventSummaryResponse(
         List<CategoryResponse> categories,
         List<TagResponse> tags,
         Set<TargetAudience> targetAudiences,
+        List<PerformerDto> performers,
         Instant publishedAt
 ) {
 }

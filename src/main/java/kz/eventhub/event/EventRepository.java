@@ -15,4 +15,6 @@ public interface EventRepository extends JpaRepository<Event, UUID>, JpaSpecific
     List<Event> findByOrganizationId(UUID organizationId);
 
     Page<Event> findByPublicationStatus(PublicationStatus status, Pageable pageable);
+
+    long countByOrganizationIdAndPublicationStatus(UUID organizationId, PublicationStatus status);
 }

@@ -16,4 +16,6 @@ public interface OrganizationMemberRepository extends JpaRepository<Organization
     boolean existsByOrganizationIdAndUserId(UUID organizationId, UUID userId);
 
     Optional<OrganizationMember> findByOrganizationIdAndUserId(UUID organizationId, UUID userId);
+
+    void deleteByUserId(UUID userId);
 }

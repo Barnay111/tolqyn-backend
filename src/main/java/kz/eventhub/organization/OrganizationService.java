@@ -1,5 +1,8 @@
 package kz.eventhub.organization;
 
+import kz.eventhub.event.EventRepository;
+import kz.eventhub.event.PublicationStatus;
+import kz.eventhub.organization.dto.OrganizationProfileResponse;
 import kz.eventhub.common.exception.ResourceNotFoundException;
 import kz.eventhub.organization.dto.CreateOrganizationRequest;
 import kz.eventhub.organization.dto.OrganizationResponse;
@@ -26,17 +29,40 @@ public class OrganizationService {
     private final OrganizationMemberRepository organizationMemberRepository;
     private final UserRepository userRepository;
     private final OrganizationMapper organizationMapper;
+    private final EventRepository eventRepository;
 
     public OrganizationService(
             OrganizationRepository organizationRepository,
             OrganizationMemberRepository organizationMemberRepository,
             UserRepository userRepository,
-            OrganizationMapper organizationMapper
+            OrganizationMapper organizationMapper,
+            EventRepository eventRepository
     ) {
         this.organizationRepository = organizationRepository;
         this.organizationMemberRepository = organizationMemberRepository;
         this.userRepository = userRepository;
         this.organizationMapper = organizationMapper;
+        this.eventRepository = eventRepository;
+    }
+
+    /**
+     * Public profile for the app: only verified organizations are visible — pending and rejected
+     * requests answer 404 so their existence is not disclosed.
+     */
+    @Transactional(readOnly = true)
+    public OrganizationProfileResponse getPublicProfile(UUID organizationId) {
+        Organization organization = organizationRepository.findById(organizationId)
+                .filter(org -> org.getVerificationStatus() == VerificationStatus.VERIFIED)
+                .orElseThrow(() -> new ResourceNotFoundException("Организация", "id", organizationId));
+
+        long published = eventRepository.countByOrganizationIdAndPublicationStatus(organizationId, PublicationStatus.PUBLISHED);
+        return new OrganizationProfileResponse(
+                organization.getId(),
+                organization.getName(),
+                organization.getDescription(),
+                organization.getContacts(),
+                published
+        );
     }
 
     @Transactional

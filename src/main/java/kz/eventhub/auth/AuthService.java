@@ -124,7 +124,7 @@ public class AuthService {
         }
 
         User user = token.getUser();
-        if (user.getStatus() == UserStatus.BLOCKED) {
+        if (user.getStatus() != UserStatus.ACTIVE) {
             throw new UnauthorizedException("Учётная запись заблокирована");
         }
 

@@ -7,10 +7,13 @@ import kz.eventhub.common.response.ApiResponse;
 import kz.eventhub.security.SecurityUtils;
 import kz.eventhub.user.dto.UpdateProfileRequest;
 import kz.eventhub.user.dto.UserProfileResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
@@ -38,5 +41,15 @@ public class UserController {
     public ApiResponse<UserProfileResponse> updateMyProfile(@Valid @RequestBody UpdateProfileRequest request) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
         return ApiResponse.success("Профиль успешно обновлен", userService.updateProfile(currentUserId, request));
+    }
+
+    @Operation(summary = "Удалить аккаунт текущего пользователя",
+            description = "Необратимо обезличивает персональные данные, удаляет избранное, сессии и членство в организациях")
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<Void> deleteMyAccount() {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        userService.deleteAccount(currentUserId);
+        return ApiResponse.success("Аккаунт удалён", null);
     }
 }

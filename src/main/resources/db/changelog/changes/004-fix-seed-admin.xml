@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Fixes the default admin from 002-seed-data, who could not log in, so nobody could
+        verify organizations:
+        1. Roles were stored without the ROLE_ prefix (ADMIN, MODERATOR, USER) while
+           kz.eventhub.user.UserRole is ROLE_*: login failed with "No enum constant UserRole.ADMIN".
+        2. The seeded password hash did not match the documented password Admin123!.
+           Only the original broken hash is replaced, so a password changed since is kept.
+    -->
+    <changeSet id="004-fix-seed-admin" author="eventhub">
+        <sql>
+            UPDATE user_roles SET role = 'ROLE_' || role WHERE role NOT LIKE 'ROLE\_%';
+
+            UPDATE users
+               SET password_hash = '$2a$10$1mIDinGaKk6xHUGknZ/mg.D.0Gz2ApgJljTHY8cEsuq75Yq7wvB9q'
+             WHERE email = 'admin@eventhub.kz'
+               AND password_hash = '$2a$10$eE62hX9P4l0FkPqGZ25y.O2d9F9R5uE1mYJk1b0Xq1V8u2q.b6mre';
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

@@ -29,7 +29,10 @@ public class EventSpecification {
             String keyword,
             Instant startDateFrom,
             Instant startDateTo,
-            Boolean openRegistrationOnly
+            Instant activeFrom,
+            Instant activeTo,
+            Boolean openRegistrationOnly,
+            UUID organizationId
     ) {
         return (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -40,6 +43,10 @@ public class EventSpecification {
 
             if (publicationStatus != null) {
                 predicates.add(criteriaBuilder.equal(root.get("publicationStatus"), publicationStatus));
+            }
+
+            if (organizationId != null) {
+                predicates.add(criteriaBuilder.equal(root.get("organization").get("id"), organizationId));
             }
 
             if (cityId != null) {
@@ -85,6 +92,16 @@ public class EventSpecification {
 
             if (startDateTo != null) {
                 predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("startAt"), startDateTo));
+            }
+
+            // Interval overlap: the event runs at some point within [activeFrom, activeTo).
+            // Unlike startDateFrom/To, this also matches events that started earlier and are still ongoing.
+            if (activeFrom != null) {
+                predicates.add(criteriaBuilder.greaterThan(root.get("endAt"), activeFrom));
+            }
+
+            if (activeTo != null) {
+                predicates.add(criteriaBuilder.lessThan(root.get("startAt"), activeTo));
             }
 
             if (Boolean.TRUE.equals(openRegistrationOnly)) {

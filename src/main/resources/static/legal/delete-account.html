@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Удаление аккаунта — Tolqyn</title>
+<link rel="stylesheet" href="legal.css">
+</head>
+<body>
+<main>
+<h1>Удаление аккаунта Tolqyn</h1>
+<p class="meta">Delete your Tolqyn account — instructions in English below.</p>
+
+<p>Удалить аккаунт можно тремя способами:</p>
+<ol>
+<li><b>В приложении:</b> Профиль → Удалить аккаунт.</li>
+<li><b>На этой странице:</b> войдите и подтвердите удаление.</li>
+<li><b>По email:</b> напишите на <a href="mailto:[privacy@домен]">[privacy@домен]</a> с адреса, привязанного к аккаунту. Мы удалим его в течение 3 рабочих дней.</li>
+</ol>
+
+<div class="box">
+<b>Что будет удалено:</b> email, имя, город, роли, избранное, членство в организациях, активные сессии — сразу и безвозвратно.<br>
+<b>Что останется:</b> мероприятия и организации, которые вы опубликовали, — без привязки к вашей личности (их удаление можно запросить по email). Журналы сервера хранятся до [90] дней, резервные копии — до [30] дней. Подробнее — в <a href="privacy.html">Политике конфиденциальности</a>.
+</div>
+
+<form id="del" autocomplete="on">
+<label for="email">Email</label>
+<input id="email" type="email" required autocomplete="username">
+<label for="password">Пароль / Password</label>
+<input id="password" type="password" required autocomplete="current-password">
+<label><input id="confirm" type="checkbox" required> Я понимаю, что удаление необратимо / I understand this cannot be undone</label>
+<button type="submit" id="btn">Удалить аккаунт / Delete account</button>
+<div id="msg" class="msg" role="status"></div>
+</form>
+
+<h2>English</h2>
+<p>Delete your account in the app (<i>Profile → Delete account</i>), with the form above, or by emailing <a href="mailto:[privacy@domain]">[privacy@domain]</a> from your account address (processed within 3 business days). Your email, name, city, roles, favorites, organization memberships and sessions are removed immediately. Events and organizations you published stay without a link to you (ask by email to remove them). Server logs are kept up to [90] days and backups up to [30] days. See the <a href="privacy-en.html">Privacy Policy</a>.</p>
+</main>
+
+<script>
+(function () {
+  var form = document.getElementById('del');
+  var btn = document.getElementById('btn');
+  var msg = document.getElementById('msg');
+
+  function show(text, ok) { msg.textContent = text; msg.className = 'msg ' + (ok ? 'ok' : 'err'); }
+
+  async function call(url, opts) {
+    var res = await fetch(url, opts);
+    var body = null;
+    try { body = await res.json(); } catch (_) {}
+    if (!res.ok) throw new Error((body && body.message) || ('Ошибка ' + res.status));
+    return body;
+  }
+
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    btn.disabled = true;
+    show('', true);
+    try {
+      var login = await call('/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('email').value.trim(),
+          password: document.getElementById('password').value
+        })
+      });
+      await call('/api/v1/users/me', {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + login.data.accessToken }
+      });
+      form.reset();
+      show('Аккаунт удалён. / Your account has been deleted.', true);
+    } catch (err) {
+      show(err.message, false);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
@@ -57,10 +58,15 @@ public class OrganizerEventController {
                 eventService.submitForModeration(currentUserId, id));
     }
 
-    @Operation(summary = "Получить список моих мероприятий")
+    @Operation(summary = "Получить список мероприятий: всех моих, либо всех мероприятий организации (organizationId), участником которой я являюсь")
     @GetMapping
-    public ApiResponse<List<EventSummaryResponse>> getMyEvents() {
+    public ApiResponse<List<EventSummaryResponse>> getMyEvents(
+            @RequestParam(required = false) UUID organizationId
+    ) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
+        if (organizationId != null) {
+            return ApiResponse.success(eventService.getOrganizationEvents(currentUserId, organizationId));
+        }
         return ApiResponse.success(eventService.getMyEvents(currentUserId));
     }
 }

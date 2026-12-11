@@ -14,8 +14,8 @@
     <groupId>kz.eventhub</groupId>
     <artifactId>events_hub</artifactId>
     <version>1.0.0-SNAPSHOT</version>
-    <name>jiyn</name>
-    <description>Jiyn - Platform for events, community and opportunities in Kyzylorda and Kazakhstan</description>
+    <name>tolqyn</name>
+    <description>Tolqyn - Platform for events, community and opportunities in Kyzylorda and Kazakhstan</description>
 
     <properties>
         <java.version>21</java.version>

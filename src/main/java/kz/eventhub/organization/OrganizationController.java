@@ -5,9 +5,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import kz.eventhub.common.response.ApiResponse;
 import kz.eventhub.organization.dto.CreateOrganizationRequest;
+import kz.eventhub.organization.dto.OrganizationProfileResponse;
 import kz.eventhub.organization.dto.OrganizationResponse;
 import kz.eventhub.security.SecurityUtils;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,6 +35,12 @@ public class OrganizationController {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
         return ApiResponse.success("Заявка на создание организации отправлена",
                 organizationService.createOrganizationRequest(currentUserId, request));
+    }
+
+    @Operation(summary = "Публичный профиль подтверждённой организации (описание, контакты)")
+    @GetMapping("/{id}")
+    public ApiResponse<OrganizationProfileResponse> getOrganizationProfile(@PathVariable UUID id) {
+        return ApiResponse.success(organizationService.getPublicProfile(id));
     }
 
     @Operation(summary = "Получить список моих организаций")

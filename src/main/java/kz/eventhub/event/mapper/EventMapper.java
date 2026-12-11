@@ -24,11 +24,15 @@ import java.util.List;
 )
 public interface EventMapper {
 
+    // Event#isFree() is a bean getter for property "free", so the DTOs' "isFree" component
+    // has to be mapped explicitly — otherwise it silently stays false (unmapped targets are ignored).
     @Mapping(target = "createdById", source = "createdBy.id")
+    @Mapping(target = "isFree", source = "free")
     EventResponse toResponse(Event event);
 
     @Mapping(target = "organizationName", source = "organization.name")
     @Mapping(target = "organizationId", source = "organization.id")
+    @Mapping(target = "isFree", source = "free")
     EventSummaryResponse toSummaryResponse(Event event);
 
     List<EventSummaryResponse> toSummaryResponseList(List<Event> events);
@@ -49,5 +53,6 @@ public interface EventMapper {
     @Mapping(target = "publicationStatus", ignore = true)
     @Mapping(target = "eventStatus", ignore = true)
     @Mapping(target = "targetAudiences", ignore = true)
+    @Mapping(target = "performers", ignore = true)
     void updateEventFromDto(UpdateEventRequest request, @MappingTarget Event event);
 }
