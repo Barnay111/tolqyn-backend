@@ -52,6 +52,11 @@ func run() error {
 	if err := database.Migrate(ctx, pool); err != nil {
 		return err
 	}
+	if cfg.AdminPassword != "" {
+		if err := database.SetSeedAdminPassword(ctx, pool, cfg.AdminPassword); err != nil {
+			return err
+		}
+	}
 
 	redisCache := cache.Connect(ctx, cfg.RedisAddr, cfg.RedisPassword)
 	defer redisCache.Close()

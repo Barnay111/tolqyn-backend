@@ -16,6 +16,9 @@ type Config struct {
 	JWTSecret       string // base64, as in the former Spring config
 	AccessTokenTTL  time.Duration
 	RefreshTokenTTL time.Duration
+	// AdminPassword, when set, replaces the password of the seeded admin@eventhub.kz
+	// at startup, so the demo password from the migration never works in production.
+	AdminPassword string
 }
 
 // Load reads the environment. Defaults match docker-compose and local development.
@@ -26,6 +29,10 @@ func Load() (Config, error) {
 		RedisAddr:     env("REDIS_ADDR", "localhost:6379"),
 		RedisPassword: env("REDIS_PASSWORD", ""),
 		JWTSecret:     env("JWT_SECRET", "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970"),
+		AdminPassword: env("ADMIN_PASSWORD", ""),
+	}
+	if cfg.AdminPassword != "" && len(cfg.AdminPassword) < 12 {
+		return cfg, fmt.Errorf("ADMIN_PASSWORD: use at least 12 characters")
 	}
 	var err error
 	if cfg.AccessTokenTTL, err = envMillis("JWT_ACCESS_EXPIRATION_MS", 24*time.Hour); err != nil {
