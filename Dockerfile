@@ -1,17 +1,13 @@
 # Build stage
-FROM maven:3.9.6-eclipse-temurin-21 AS build
-WORKDIR /app
-COPY pom.xml .
-RUN mvn dependency:go-offline -B
-COPY src ./src
-RUN mvn clean package -DskipTests
+FROM golang:1.27-alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/server ./cmd/server
 
 # Run stage
-FROM eclipse-temurin:21-jre-alpine
-WORKDIR /app
-VOLUME /tmp
-COPY --from=build /app/target/events_hub-1.0.0-SNAPSHOT.jar app.jar
-
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /out/server /server
 EXPOSE 8080
-
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["/server"]
