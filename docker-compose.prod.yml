@@ -1,0 +1,114 @@
+# Боевой запуск на VPS. Инструкция: docs/deploy.md
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Секреты берутся из файла .env рядом с этим файлом (шаблон — .env.prod.example).
+# Наружу открыт только Caddy (80/443); Postgres, Redis и backend доступны лишь внутри docker-сети.
+# Сайт-кабинет живёт отдельно (репозиторий tolqyn-web, Vercel) и проксирует /api и /legal сюда.
+
+# Логи контейнеров: не больше 3 файлов по 10 МБ на сервис, старые перезаписываются.
+# На это опирается политика конфиденциальности (раздел «Хранение»).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  caddy:
+    logging: *logging
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:-:80}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+
+  backend:
+    logging: *logging
+    build:
+      context: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://tolqyn:${POSTGRES_PASSWORD}@postgres:5432/tolqyn?sslmode=disable
+      REDIS_ADDR: redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?укажите REDIS_PASSWORD в .env}
+      JWT_SECRET: ${JWT_SECRET:?укажите JWT_SECRET в .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?укажите ADMIN_PASSWORD в .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  postgres:
+    logging: *logging
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tolqyn
+      POSTGRES_USER: tolqyn
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?укажите POSTGRES_PASSWORD в .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tolqyn -d tolqyn"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    logging: *logging
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+
+  # Ежедневный дамп базы в ./backups (хранятся 14 дней). Скачивайте их и к себе — см. docs/deploy.md.
+  backup:
+    logging: *logging
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        while true; do
+          f=/backups/tolqyn-$$(date +%F).dump
+          if pg_dump -h postgres -U tolqyn -d tolqyn -Fc -f "$$f.tmp"; then
+            mv "$$f.tmp" "$$f"
+            echo "backup ok: $$f"
+          else
+            rm -f "$$f.tmp"
+            echo "backup FAILED"
+          fi
+          find /backups -name 'tolqyn-*.dump' -mtime +14 -delete
+          sleep 86400
+        done
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  redis_data:
+  caddy_data:
+  caddy_config:

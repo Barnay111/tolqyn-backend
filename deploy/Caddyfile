@@ -1,0 +1,14 @@
+# Caddy перед Go-бэкендом.
+# DOMAIN=:80        — без домена: обычный HTTP на 80-м порту (HTTPS даёт Vercel, который проксирует сюда /api и /legal).
+# DOMAIN=api.tolqyn.kz — с доменом: Caddy сам получает и продлевает сертификат Let's Encrypt.
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy backend:8080
+}
