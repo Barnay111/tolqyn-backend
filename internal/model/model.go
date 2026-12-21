@@ -231,6 +231,7 @@ type EventSummaryResponse struct {
 	HasPrizes            bool        `json:"hasPrizes"`
 	PublicationStatus    string      `json:"publicationStatus"`
 	EventStatus          string      `json:"eventStatus"`
+	SourceURL            *string     `json:"sourceUrl"` // where to register or buy tickets: the organizer's site
 	Categories           []Category  `json:"categories"`
 	Tags                 []Tag       `json:"tags"`
 	TargetAudiences      []string    `json:"targetAudiences"`
@@ -256,6 +257,7 @@ func (e *Event) Summary() EventSummaryResponse {
 		RegistrationDeadline: e.RegistrationDeadline, City: e.City, Location: e.Location, Format: e.Format,
 		Price: e.Price, Currency: e.Currency, IsFree: e.IsFree, HasCertificate: e.HasCertificate,
 		HasPrizes: e.HasPrizes, PublicationStatus: e.PublicationStatus, EventStatus: e.EventStatus,
+		SourceURL:  e.SourceURL,
 		Categories: nonNil(e.Categories), Tags: nonNil(e.Tags), TargetAudiences: nonNil(e.TargetAudiences),
 		Performers: nonNil(e.Performers), PublishedAt: e.PublishedAt,
 	}
