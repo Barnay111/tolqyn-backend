@@ -109,4 +109,5 @@ func requireRole(roles ...string) func(http.Handler) http.Handler {
 var (
 	organizerOnly = requireRole(model.RoleOrganizer, model.RoleAdmin)
 	moderatorOnly = requireRole(model.RoleAdmin, model.RoleModerator)
+	adminOnly     = requireRole(model.RoleAdmin)
 )

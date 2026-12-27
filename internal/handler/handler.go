@@ -117,6 +117,15 @@ func Router(svc *service.Service, uploads Uploads) http.Handler {
 			r.Method(http.MethodPost, "/events/{id}/reject", fn(h.rejectEvent))
 			r.Method(http.MethodGet, "/organizations/pending", fn(h.pendingOrganizations))
 			r.Method(http.MethodPatch, "/organizations/{id}/verify", fn(h.verifyOrganization))
+
+			// admin cabinet: every event, publish at once, take down, delete
+			r.Group(func(r chi.Router) {
+				r.Use(adminOnly)
+				r.Method(http.MethodGet, "/events", fn(h.adminEvents))
+				r.Method(http.MethodPost, "/events/{id}/publish", fn(h.publishEvent))
+				r.Method(http.MethodPost, "/events/{id}/unpublish", fn(h.unpublishEvent))
+				r.Method(http.MethodDelete, "/events/{id}", fn(h.deleteEvent))
+			})
 		})
 	})
 

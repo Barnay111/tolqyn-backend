@@ -77,6 +77,7 @@ API будет доступен по адресу `http://localhost:8080`. Ве�
 | `POST /api/v1/organizer/uploads` | организатор, админ | загрузка постера: multipart-поле `file`, JPEG/PNG/WebP до 5 МБ, ответ `{"url": "https://…/uploads/<uuid>.jpg"}`; ссылку передают в `imageUrl` события (`""` убирает постер) |
 | `GET /uploads/{name}` | все | загруженные постеры (том `uploads`, кэш навсегда — имена случайные) |
 | `GET /api/v1/admin/events/pending`, `POST /api/v1/admin/events/{id}/approve`, `POST .../{id}/reject` | модератор, админ | модерация мероприятий |
+| `GET /api/v1/admin/events?status=&q=&page=&size=`, `POST .../{id}/publish`, `POST .../{id}/unpublish`, `DELETE /api/v1/admin/events/{id}` | админ | админ-панель: все мероприятия, публикация сразу без модерации, снятие (статус `ARCHIVED`), удаление |
 | `GET /api/v1/admin/organizations/pending`, `PATCH /api/v1/admin/organizations/{id}/verify?approve=true` | модератор, админ | проверка организаций |
 | `GET /actuator/health`, `GET /legal/*.html` | все | проверка работы, юридические страницы |
 

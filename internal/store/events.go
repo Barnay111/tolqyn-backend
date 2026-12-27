@@ -272,6 +272,15 @@ func (s *Store) EventsList(ctx context.Context, f EventFilter, column string, de
 	return s.queryEvents(ctx, eventSelect+where+orderBy(column, desc), args...)
 }
 
+// DeleteEvent removes an event; categories, tags, favorites and history go with it (ON DELETE CASCADE).
+func (s *Store) DeleteEvent(ctx context.Context, id uuid.UUID) (bool, error) {
+	tag, err := s.db.Exec(ctx, `DELETE FROM events WHERE id = $1`, id)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
+}
+
 // SaveEvent inserts or fully updates an event together with its relations.
 func (s *Store) SaveEvent(ctx context.Context, e *model.Event, categoryIDs, tagIDs []uuid.UUID) error {
 	var orgID *uuid.UUID

@@ -38,6 +38,7 @@ const (
 	PubPendingReview = "PENDING_REVIEW"
 	PubPublished     = "PUBLISHED"
 	PubRejected      = "REJECTED"
+	PubArchived      = "ARCHIVED"
 
 	EventScheduled = "SCHEDULED"
 )
