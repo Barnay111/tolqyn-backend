@@ -162,6 +162,8 @@ func TestAPI(t *testing.T) {
 	eq(t, "health", anon.expect("GET", "/actuator/health", nil, 200).Body["status"], "UP")
 	cities := anon.expect("GET", "/api/v1/cities", nil, 200).list()
 	eq(t, "first city", cities[0].(map[string]any)["name"], "Кызылорда")
+	eq(t, "all cities of Kazakhstan", len(cities), 88)
+	eq(t, "then from А to Я", cities[4].(map[string]any)["name"], "Абай")
 	eq(t, "categories", len(anon.expect("GET", "/api/v1/categories", nil, 200).list()), 7)
 	eq(t, "tags", len(anon.expect("GET", "/api/v1/tags", nil, 200).list()), 5)
 
