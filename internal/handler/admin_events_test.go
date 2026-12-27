@@ -2,6 +2,11 @@ package handler_test
 
 import "testing"
 
+const (
+	cinemaID   = "b1b2c3d4-0002-4000-8000-000000000007"
+	businessID = "b1b2c3d4-0002-4000-8000-000000000003"
+)
+
 func feedHas(c *client, id string) bool {
 	for _, e := range c.expect("GET", "/api/v1/events?size=100", nil, 200).content() {
 		if e.(map[string]any)["id"] == id {
@@ -25,7 +30,7 @@ func TestAdminEvents(t *testing.T) {
 	// an event without an organization, published at once
 	id := admin.expect("POST", "/api/v1/organizer/events", map[string]any{
 		"title": "Фильм без организации", "description": "Сеансы в 10:00", "startAt": "2030-01-10T10:00:00Z",
-		"endAt": "2030-01-10T12:00:00Z", "cityId": kyzylorda, "format": "OFFLINE",
+		"endAt": "2030-01-10T12:00:00Z", "cityId": kyzylorda, "format": "OFFLINE", "categoryIds": []string{cinemaID},
 	}, 200).data()["id"].(string)
 	eq(t, "draft not in feed", feedHas(anon, id), false)
 	user.expect("POST", "/api/v1/admin/events/"+id+"/publish", nil, 403)
@@ -44,6 +49,17 @@ func TestAdminEvents(t *testing.T) {
 	eq(t, "status filter", len(admin.expect("GET", "/api/v1/admin/events?status=DRAFT", nil, 200).content()), 0)
 	eq(t, "keyword", len(admin.expect("GET", "/api/v1/admin/events?q=без+организации", nil, 200).content()), 1)
 	admin.expect("GET", "/api/v1/admin/events?status=NOPE", nil, 400)
+
+	// by city, then by category
+	eq(t, "city filter", len(admin.expect("GET", "/api/v1/admin/events?cityId="+kyzylorda, nil, 200).content()), 1)
+	eq(t, "other city", len(admin.expect("GET", "/api/v1/admin/events?cityId=00000000-0000-0000-0000-000000000000", nil, 200).content()), 0)
+	eq(t, "category filter", len(admin.expect("GET", "/api/v1/admin/events?cityId="+kyzylorda+"&categoryId="+cinemaID, nil, 200).content()), 1)
+	eq(t, "other category", len(admin.expect("GET", "/api/v1/admin/events?categoryId="+businessID, nil, 200).content()), 0)
+	counts := admin.expect("GET", "/api/v1/admin/events/counts?cityId="+kyzylorda, nil, 200).data()
+	eq(t, "count total", counts["total"], float64(1))
+	eq(t, "count city", counts["cities"].(map[string]any)[kyzylorda], float64(1))
+	eq(t, "count category", counts["categories"].(map[string]any)[cinemaID], float64(1))
+	user.expect("GET", "/api/v1/admin/events/counts", nil, 403)
 
 	// a published event can still be edited by the admin
 	eq(t, "edited", admin.expect("PATCH", "/api/v1/organizer/events/"+id, map[string]any{"title": "Фильм 2"}, 200).data()["title"], "Фильм 2")

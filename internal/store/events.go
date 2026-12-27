@@ -272,6 +272,37 @@ func (s *Store) EventsList(ctx context.Context, f EventFilter, column string, de
 	return s.queryEvents(ctx, eventSelect+where+orderBy(column, desc), args...)
 }
 
+// EventCounts: events per city, and per category within cityID (nil = all cities). Every status counts.
+func (s *Store) EventCounts(ctx context.Context, cityID *uuid.UUID) (cities, categories map[string]int64, total int64, err error) {
+	cities, categories = map[string]int64{}, map[string]int64{}
+	scan := func(into map[string]int64, sql string, args ...any) error {
+		rows, err := s.db.Query(ctx, sql, args...)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id uuid.UUID
+			var n int64
+			if err := rows.Scan(&id, &n); err != nil {
+				return err
+			}
+			into[id.String()] = n
+		}
+		return rows.Err()
+	}
+	if err = scan(cities, `SELECT city_id, count(*) FROM events WHERE city_id IS NOT NULL GROUP BY city_id`); err != nil {
+		return
+	}
+	if err = scan(categories, `
+		SELECT ec.category_id, count(*) FROM event_categories ec JOIN events e ON e.id = ec.event_id
+		WHERE $1::uuid IS NULL OR e.city_id = $1 GROUP BY ec.category_id`, cityID); err != nil {
+		return
+	}
+	err = s.db.QueryRow(ctx, `SELECT count(*) FROM events WHERE $1::uuid IS NULL OR city_id = $1`, cityID).Scan(&total)
+	return
+}
+
 // DeleteEvent removes an event; categories, tags, favorites and history go with it (ON DELETE CASCADE).
 func (s *Store) DeleteEvent(ctx context.Context, id uuid.UUID) (bool, error) {
 	tag, err := s.db.Exec(ctx, `DELETE FROM events WHERE id = $1`, id)

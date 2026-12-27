@@ -13,13 +13,28 @@ import (
 )
 
 // AdminEvents lists every event (any author, any status), latest start first.
-func (s *Service) AdminEvents(ctx context.Context, status *string, keyword string, page web.PageParams) (web.Page[model.EventSummaryResponse], error) {
-	filter := store.EventFilter{PublicationStatus: status, Keyword: keyword}
+func (s *Service) AdminEvents(ctx context.Context, status *string, cityID, categoryID *uuid.UUID, keyword string, page web.PageParams) (web.Page[model.EventSummaryResponse], error) {
+	filter := store.EventFilter{PublicationStatus: status, CityID: cityID, CategoryID: categoryID, Keyword: keyword}
 	events, total, err := s.store.EventsPage(ctx, filter, "e.start_at", true, page.Size, page.Page*page.Size)
 	if err != nil {
 		return web.Page[model.EventSummaryResponse]{}, err
 	}
 	return web.NewPage(model.Summaries(events), page, total), nil
+}
+
+// EventCounts is what the admin sidebar shows next to cities and categories.
+type EventCounts struct {
+	Total      int64            `json:"total"`
+	Cities     map[string]int64 `json:"cities"`
+	Categories map[string]int64 `json:"categories"`
+}
+
+func (s *Service) AdminEventCounts(ctx context.Context, cityID *uuid.UUID) (*EventCounts, error) {
+	cities, categories, total, err := s.store.EventCounts(ctx, cityID)
+	if err != nil {
+		return nil, err
+	}
+	return &EventCounts{Total: total, Cities: cities, Categories: categories}, nil
 }
 
 // PublishEvent puts an event into the feed right away, whatever its status.

@@ -122,6 +122,7 @@ func Router(svc *service.Service, uploads Uploads) http.Handler {
 			r.Group(func(r chi.Router) {
 				r.Use(adminOnly)
 				r.Method(http.MethodGet, "/events", fn(h.adminEvents))
+				r.Method(http.MethodGet, "/events/counts", fn(h.adminEventCounts))
 				r.Method(http.MethodPost, "/events/{id}/publish", fn(h.publishEvent))
 				r.Method(http.MethodPost, "/events/{id}/unpublish", fn(h.unpublishEvent))
 				r.Method(http.MethodDelete, "/events/{id}", fn(h.deleteEvent))

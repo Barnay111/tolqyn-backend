@@ -11,12 +11,23 @@ import (
 func (h *Handler) adminEvents(w http.ResponseWriter, r *http.Request) error {
 	q := web.NewQuery(r)
 	status := q.Enum("status", model.PubDraft, model.PubPendingReview, model.PubPublished, model.PubRejected, model.PubArchived)
+	cityID, categoryID := q.UUID("cityId"), q.UUID("categoryId")
 	page := q.Page(50)
 	if err := q.Err(); err != nil {
 		return err
 	}
-	result, err := h.svc.AdminEvents(r.Context(), status, strings.TrimSpace(r.URL.Query().Get("q")), page)
+	result, err := h.svc.AdminEvents(r.Context(), status, cityID, categoryID, strings.TrimSpace(r.URL.Query().Get("q")), page)
 	return respond(w, result, err)
+}
+
+func (h *Handler) adminEventCounts(w http.ResponseWriter, r *http.Request) error {
+	q := web.NewQuery(r)
+	cityID := q.UUID("cityId")
+	if err := q.Err(); err != nil {
+		return err
+	}
+	counts, err := h.svc.AdminEventCounts(r.Context(), cityID)
+	return respond(w, counts, err)
 }
 
 func (h *Handler) publishEvent(w http.ResponseWriter, r *http.Request) error {
