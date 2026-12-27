@@ -41,6 +41,11 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?укажите REDIS_PASSWORD в .env}
       JWT_SECRET: ${JWT_SECRET:?укажите JWT_SECRET в .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?укажите ADMIN_PASSWORD в .env}
+      # постеры событий: файлы в томе uploads, ссылки вида https://<DOMAIN>/uploads/<имя>
+      UPLOAD_DIR: /data/uploads
+      PUBLIC_URL: https://${DOMAIN:?укажите DOMAIN в .env}
+    volumes:
+      - uploads:/data/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -78,7 +83,7 @@ services:
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD}
 
-  # Ежедневный дамп базы в ./backups (хранятся 14 дней). Скачивайте их и к себе — см. docs/deploy.md.
+  # Ежедневный дамп базы и архив постеров в ./backups (хранятся 14 дней). Скачивайте их и к себе — см. docs/deploy.md.
   backup:
     logging: *logging
     image: postgres:16-alpine
@@ -87,6 +92,7 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - ./backups:/backups
+      - uploads:/uploads:ro
     entrypoint:
       - /bin/sh
       - -c
@@ -100,7 +106,15 @@ services:
             rm -f "$$f.tmp"
             echo "backup FAILED"
           fi
-          find /backups -name 'tolqyn-*.dump' -mtime +14 -delete
+          u=/backups/uploads-$$(date +%F).tar.gz
+          if tar -czf "$$u.tmp" -C /uploads .; then
+            mv "$$u.tmp" "$$u"
+            echo "uploads backup ok: $$u"
+          else
+            rm -f "$$u.tmp"
+            echo "uploads backup FAILED"
+          fi
+          find /backups \( -name 'tolqyn-*.dump' -o -name 'uploads-*.tar.gz' \) -mtime +14 -delete
           sleep 86400
         done
     depends_on:
@@ -109,6 +123,7 @@ services:
 
 volumes:
   postgres_data:
+  uploads:
   redis_data:
   caddy_data:
   caddy_config:

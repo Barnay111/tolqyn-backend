@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"strings"
 	"time"
 
@@ -41,6 +42,7 @@ type EventRequest struct {
 	HasCertificate       *bool            `json:"hasCertificate"`
 	HasPrizes            *bool            `json:"hasPrizes"`
 	SourceURL            *string          `json:"sourceUrl"`
+	ImageURL             *string          `json:"imageUrl"` // poster; "" removes it
 	CategoryIDs          []uuid.UUID      `json:"categoryIds"`
 	TagIDs               []uuid.UUID      `json:"tagIds"`
 	TargetAudiences      []string         `json:"targetAudiences"`
@@ -54,6 +56,10 @@ func (r *EventRequest) validateCommon(v *web.Validator) {
 	v.MaxLen("location", r.Location, 500, "validation.event.location.size")
 	v.LenBetween("currency", r.Currency, 3, 10, "validation.event.currency.size")
 	v.MaxLen("sourceUrl", r.SourceURL, 1000, "validation.event.source_url.size")
+	v.MaxLen("imageUrl", r.ImageURL, 1000, "validation.event.image_url.size")
+	if r.ImageURL != nil && strings.TrimSpace(*r.ImageURL) != "" {
+		v.Check(isHTTPURL(*r.ImageURL), "imageUrl", "validation.event.image_url.invalid", 0)
+	}
 	if r.Price != nil && *r.Price != "" {
 		v.Check(r.Price.Sign() >= 0, "price", "validation.event.price.positive_or_zero", 0)
 	}
@@ -253,7 +259,7 @@ func (s *Service) CreateEvent(ctx context.Context, p *security.Principal, req Ev
 			HasCertificate:    req.HasCertificate != nil && *req.HasCertificate,
 			HasPrizes:         req.HasPrizes != nil && *req.HasPrizes,
 			PublicationStatus: model.PubDraft, EventStatus: model.EventScheduled,
-			SourceURL: trimPtr(req.SourceURL), CreatedByID: p.ID, CreatedAt: now, UpdatedAt: now,
+			SourceURL: trimPtr(req.SourceURL), ImageURL: blankToNil(req.ImageURL), CreatedByID: p.ID, CreatedAt: now, UpdatedAt: now,
 			TargetAudiences: uniqueStrings(req.TargetAudiences), Performers: toPerformers(req.Performers),
 		}
 		categories, tags := uniqueIDs(req.CategoryIDs), uniqueIDs(req.TagIDs)
@@ -337,6 +343,9 @@ func (s *Service) UpdateEvent(ctx context.Context, p *security.Principal, id uui
 		}
 		if req.SourceURL != nil {
 			event.SourceURL = trimPtr(req.SourceURL)
+		}
+		if req.ImageURL != nil {
+			event.ImageURL = blankToNil(req.ImageURL)
 		}
 		if req.CityID != nil {
 			if event.City, err = tx.CityByID(ctx, *req.CityID); err != nil {
@@ -540,4 +549,11 @@ func (s *Service) Favorites(ctx context.Context, userID uuid.UUID, page web.Page
 		return web.Page[model.EventSummaryResponse]{}, err
 	}
 	return web.NewPage(model.Summaries(events), page, total), nil
+}
+
+// isHTTPURL reports whether s is an absolute http(s) link: posters are shown by URL in the
+// app and on the site, so anything else would only show a broken picture.
+func isHTTPURL(s string) bool {
+	u, err := url.Parse(strings.TrimSpace(s))
+	return err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != ""
 }

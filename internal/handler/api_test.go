@@ -68,7 +68,7 @@ func setup(t *testing.T) *httptest.Server {
 		t.Fatal(err)
 	}
 	svc := service.New(store.New(pool), cache.Disabled(), tokens, 24*time.Hour)
-	srv := httptest.NewServer(handler.Router(svc))
+	srv := httptest.NewServer(handler.Router(svc, handler.Uploads{Dir: t.TempDir()}))
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -162,7 +162,7 @@ func TestAPI(t *testing.T) {
 	eq(t, "health", anon.expect("GET", "/actuator/health", nil, 200).Body["status"], "UP")
 	cities := anon.expect("GET", "/api/v1/cities", nil, 200).list()
 	eq(t, "first city", cities[0].(map[string]any)["name"], "Кызылорда")
-	eq(t, "categories", len(anon.expect("GET", "/api/v1/categories", nil, 200).list()), 6)
+	eq(t, "categories", len(anon.expect("GET", "/api/v1/categories", nil, 200).list()), 7)
 	eq(t, "tags", len(anon.expect("GET", "/api/v1/tags", nil, 200).list()), 5)
 
 	nf := anon.expect("GET", "/api/v1/nope", nil, 404)

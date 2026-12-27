@@ -170,6 +170,7 @@ type Event struct {
 	PublicationStatus    string
 	EventStatus          string
 	SourceURL            *string
+	ImageURL             *string // poster or cover picture
 	RejectionReason      *string
 	CreatedByID          uuid.UUID
 	CreatedAt            time.Time
@@ -201,6 +202,7 @@ type EventResponse struct {
 	PublicationStatus    string        `json:"publicationStatus"`
 	EventStatus          string        `json:"eventStatus"`
 	SourceURL            *string       `json:"sourceUrl"`
+	ImageURL             *string       `json:"imageUrl"`
 	RejectionReason      *string       `json:"rejectionReason"`
 	Categories           []Category    `json:"categories"`
 	Tags                 []Tag         `json:"tags"`
@@ -232,6 +234,7 @@ type EventSummaryResponse struct {
 	PublicationStatus    string      `json:"publicationStatus"`
 	EventStatus          string      `json:"eventStatus"`
 	SourceURL            *string     `json:"sourceUrl"` // where to register or buy tickets: the organizer's site
+	ImageURL             *string     `json:"imageUrl"`  // poster or cover picture
 	Categories           []Category  `json:"categories"`
 	Tags                 []Tag       `json:"tags"`
 	TargetAudiences      []string    `json:"targetAudiences"`
@@ -245,7 +248,7 @@ func (e *Event) Response() EventResponse {
 		RegistrationDeadline: e.RegistrationDeadline, City: e.City, Organization: e.Organization,
 		Location: e.Location, Format: e.Format, Price: e.Price, Currency: e.Currency, IsFree: e.IsFree,
 		HasCertificate: e.HasCertificate, HasPrizes: e.HasPrizes, PublicationStatus: e.PublicationStatus,
-		EventStatus: e.EventStatus, SourceURL: e.SourceURL, RejectionReason: e.RejectionReason,
+		EventStatus: e.EventStatus, SourceURL: e.SourceURL, ImageURL: e.ImageURL, RejectionReason: e.RejectionReason,
 		Categories: nonNil(e.Categories), Tags: nonNil(e.Tags), TargetAudiences: nonNil(e.TargetAudiences),
 		Performers: nonNil(e.Performers), CreatedByID: e.CreatedByID, CreatedAt: e.CreatedAt, PublishedAt: e.PublishedAt,
 	}
@@ -257,7 +260,7 @@ func (e *Event) Summary() EventSummaryResponse {
 		RegistrationDeadline: e.RegistrationDeadline, City: e.City, Location: e.Location, Format: e.Format,
 		Price: e.Price, Currency: e.Currency, IsFree: e.IsFree, HasCertificate: e.HasCertificate,
 		HasPrizes: e.HasPrizes, PublicationStatus: e.PublicationStatus, EventStatus: e.EventStatus,
-		SourceURL:  e.SourceURL,
+		SourceURL: e.SourceURL, ImageURL: e.ImageURL,
 		Categories: nonNil(e.Categories), Tags: nonNil(e.Tags), TargetAudiences: nonNil(e.TargetAudiences),
 		Performers: nonNil(e.Performers), PublishedAt: e.PublishedAt,
 	}

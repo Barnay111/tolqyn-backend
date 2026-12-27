@@ -19,6 +19,10 @@ type Config struct {
 	// AdminPassword, when set, replaces the password of the seeded admin@eventhub.kz
 	// at startup, so the demo password from the migration never works in production.
 	AdminPassword string
+	// UploadDir keeps uploaded event posters; PublicURL is the address they are linked from
+	// (https://api.tolqynapp.kz). Empty PublicURL: taken from each request.
+	UploadDir string
+	PublicURL string
 }
 
 // Load reads the environment. Defaults match docker-compose and local development.
@@ -30,6 +34,8 @@ func Load() (Config, error) {
 		RedisPassword: env("REDIS_PASSWORD", ""),
 		JWTSecret:     env("JWT_SECRET", "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970"),
 		AdminPassword: env("ADMIN_PASSWORD", ""),
+		UploadDir:     env("UPLOAD_DIR", "uploads"),
+		PublicURL:     env("PUBLIC_URL", ""),
 	}
 	if cfg.AdminPassword != "" && len(cfg.AdminPassword) < 12 {
 		return cfg, fmt.Errorf("ADMIN_PASSWORD: use at least 12 characters")

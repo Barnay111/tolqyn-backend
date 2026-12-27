@@ -110,7 +110,8 @@ docker image prune -f
 
 ## 8. Резервные копии
 
-Сервис `backup` раз в сутки делает дамп в `/opt/tolqyn/backups/` и хранит 14 дней.
+Сервис `backup` раз в сутки делает дамп базы (`tolqyn-ДАТА.dump`) и архив постеров (`uploads-ДАТА.tar.gz`, том `uploads`)
+в `/opt/tolqyn/backups/` и хранит 14 дней.
 Дампы лежат на том же сервере — периодически забирайте их к себе (или включите платное резервное копирование в PS Cloud):
 
 ```bash
@@ -125,6 +126,13 @@ docker compose -f docker-compose.prod.yml stop backend
 docker compose -f docker-compose.prod.yml exec -T postgres \
   pg_restore -U tolqyn -d tolqyn --clean --if-exists < backups/tolqyn-2026-12-12.dump
 docker compose -f docker-compose.prod.yml start backend
+```
+
+Восстановление постеров:
+
+```bash
+docker run --rm -v tolqyn_uploads:/u -v /opt/tolqyn/backups:/b alpine \
+  sh -c 'tar -xzf /b/uploads-2026-12-12.tar.gz -C /u && chown -R 65532:65532 /u'
 ```
 
 ## Частые проблемы

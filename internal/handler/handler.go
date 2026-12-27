@@ -16,7 +16,8 @@ import (
 )
 
 type Handler struct {
-	svc *service.Service
+	svc     *service.Service
+	uploads Uploads
 }
 
 // fn is a handler that returns an error instead of writing it.
@@ -50,8 +51,8 @@ func decodeValid[T any, P interface {
 }
 
 // Router builds the HTTP handler of the whole server.
-func Router(svc *service.Service) http.Handler {
-	h := &Handler{svc: svc}
+func Router(svc *service.Service, uploads Uploads) http.Handler {
+	h := &Handler{svc: svc, uploads: uploads}
 	r := chi.NewRouter()
 	r.Use(recoverer, requestLogger, cors, web.Language, h.authenticate)
 
@@ -67,6 +68,7 @@ func Router(svc *service.Service) http.Handler {
 		_, _ = w.Write([]byte(`{"status":"UP"}`))
 	})
 	r.Handle("/legal/*", legalPages())
+	r.Get("/uploads/{name}", h.serveUpload)
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Route("/auth", func(r chi.Router) {
@@ -106,6 +108,7 @@ func Router(svc *service.Service) http.Handler {
 			r.Method(http.MethodPatch, "/{id}", fn(h.updateEvent))
 			r.Method(http.MethodPost, "/{id}/submit", fn(h.submitEvent))
 		})
+		r.With(organizerOnly).Method(http.MethodPost, "/organizer/uploads", fn(h.uploadImage))
 
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(moderatorOnly)

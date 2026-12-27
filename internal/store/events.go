@@ -17,7 +17,7 @@ SELECT e.id, e.title, e.description, e.start_at, e.end_at, e.registration_deadli
        c.id, c.name, c.code,
        o.id, o.name, o.description, o.contacts, o.verification_status, o.created_by, o.created_at,
        e.location, e.event_format, e.price::text, e.currency, e.is_free, e.has_certificate, e.has_prizes,
-       e.publication_status, e.event_status, e.source_url, e.rejection_reason,
+       e.publication_status, e.event_status, e.source_url, e.image_url, e.rejection_reason,
        e.created_by, e.created_at, e.updated_at, e.published_at
   FROM events e
   JOIN cities c ON c.id = e.city_id
@@ -40,7 +40,7 @@ func scanEvent(row pgx.Row) (*model.Event, error) {
 		&city.ID, &city.Name, &city.Code,
 		&orgID, &orgName, &orgDesc, &orgCont, &orgStat, &orgBy, &orgAt,
 		&e.Location, &e.Format, &priceTxt, &e.Currency, &e.IsFree, &e.HasCertificate, &e.HasPrizes,
-		&e.PublicationStatus, &e.EventStatus, &e.SourceURL, &e.RejectionReason,
+		&e.PublicationStatus, &e.EventStatus, &e.SourceURL, &e.ImageURL, &e.RejectionReason,
 		&e.CreatedByID, &e.CreatedAt, &e.UpdatedAt, &e.PublishedAt)
 	if err != nil {
 		return nil, err
@@ -287,8 +287,8 @@ func (s *Store) SaveEvent(ctx context.Context, e *model.Event, categoryIDs, tagI
 		INSERT INTO events (id, organization_id, city_id, title, description, start_at, end_at, registration_deadline,
 		                    location, event_format, price, currency, is_free, has_certificate, has_prizes,
 		                    publication_status, event_status, source_url, rejection_reason, created_by,
-		                    created_at, updated_at, published_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::numeric, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
+		                    created_at, updated_at, published_at, image_url)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::numeric, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
 		ON CONFLICT (id) DO UPDATE SET
 		    organization_id = EXCLUDED.organization_id, city_id = EXCLUDED.city_id, title = EXCLUDED.title,
 		    description = EXCLUDED.description, start_at = EXCLUDED.start_at, end_at = EXCLUDED.end_at,
@@ -297,11 +297,11 @@ func (s *Store) SaveEvent(ctx context.Context, e *model.Event, categoryIDs, tagI
 		    is_free = EXCLUDED.is_free, has_certificate = EXCLUDED.has_certificate, has_prizes = EXCLUDED.has_prizes,
 		    publication_status = EXCLUDED.publication_status, event_status = EXCLUDED.event_status,
 		    source_url = EXCLUDED.source_url, rejection_reason = EXCLUDED.rejection_reason,
-		    updated_at = EXCLUDED.updated_at, published_at = EXCLUDED.published_at`,
+		    updated_at = EXCLUDED.updated_at, published_at = EXCLUDED.published_at, image_url = EXCLUDED.image_url`,
 		e.ID, orgID, e.City.ID, e.Title, e.Description, e.StartAt, e.EndAt, e.RegistrationDeadline,
 		e.Location, e.Format, price, e.Currency, e.IsFree, e.HasCertificate, e.HasPrizes,
 		e.PublicationStatus, e.EventStatus, e.SourceURL, e.RejectionReason, e.CreatedByID,
-		e.CreatedAt, e.UpdatedAt, e.PublishedAt)
+		e.CreatedAt, e.UpdatedAt, e.PublishedAt, e.ImageURL)
 	if err != nil {
 		return err
 	}

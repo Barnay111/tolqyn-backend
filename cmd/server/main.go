@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -67,9 +68,13 @@ func run() error {
 	}
 	svc := service.New(store.New(pool), redisCache, tokens, cfg.RefreshTokenTTL)
 
+	if err := os.MkdirAll(cfg.UploadDir, 0o755); err != nil {
+		return fmt.Errorf("upload dir: %w", err)
+	}
+
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           handler.Router(svc),
+		Handler:           handler.Router(svc, handler.Uploads{Dir: cfg.UploadDir, PublicURL: cfg.PublicURL}),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
