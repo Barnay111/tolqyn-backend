@@ -157,6 +157,7 @@ func (s *Store) loadRelations(ctx context.Context, events []*model.Event) error 
 type EventFilter struct {
 	PublicationStatus    *string
 	CityID               *uuid.UUID
+	CityCode             *string // cities.code, e.g. "almaty"
 	CategoryID           *uuid.UUID
 	OrganizationID       *uuid.UUID
 	CreatedBy            *uuid.UUID
@@ -189,6 +190,9 @@ func (f EventFilter) where() (string, []any) {
 	}
 	if f.CityID != nil {
 		add("e.city_id = ?", *f.CityID)
+	}
+	if f.CityCode != nil {
+		add("e.city_id = (SELECT id FROM cities WHERE code = ?)", *f.CityCode)
 	}
 	if f.CategoryID != nil {
 		add("EXISTS (SELECT 1 FROM event_categories x WHERE x.event_id = e.id AND x.category_id = ?)", *f.CategoryID)

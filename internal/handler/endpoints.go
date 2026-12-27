@@ -101,6 +101,7 @@ func (h *Handler) feed(w http.ResponseWriter, r *http.Request) error {
 	q := web.NewQuery(r)
 	f := store.EventFilter{
 		CityID:         q.UUID("cityId"),
+		CityCode:       q.String("cityCode"),
 		CategoryID:     q.UUID("categoryId"),
 		OrganizationID: q.UUID("organizationId"),
 		Format:         q.Enum("format", model.EventFormats...),
